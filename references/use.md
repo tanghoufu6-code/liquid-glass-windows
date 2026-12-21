@@ -1,21 +1,37 @@
-# 使用与还原
+# 操作与还原
 
-仅 Windows 11 私人预览。解压完整包，检查脚本来源，使用 64 位 PowerShell 进入项目根目录。系统限制执行时遵守本机策略，可对可信本地脚本使用单次进程 `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\glass.ps1`，不永久更改策略。不要并发部署。
+仅在 Windows 11 本机解压完整仓库。先审阅脚本，用 64 位 PowerShell 在根目录运行。遵守组织策略，不永久调整执行策略。不要并发运行。以下示例按需选用。
 
 ```powershell
-./scripts/glass.ps1 -Parts 'apps,docs' -Details
-./scripts/glass.ps1 -Parts 'apps,docs' -Mode Apply
-./scripts/glass.ps1 -Parts 'apps,docs' -Mode Verify
-./scripts/glass.ps1 -Parts 'docs' -Mode Repair
-./scripts/glass.ps1 -Parts 'apps,docs' -Mode Restore
+./scripts/glass.ps1 -Details
+./scripts/glass.ps1 -Mode Apply
+./scripts/glass.ps1 -Mode Verify
+./scripts/glass.ps1 -Mode Repair -Parts 'apps,pins,docs,archives'
+./scripts/login.ps1 -Action Status
 ```
 
-不指定 Parts 时包括 apps、docs、archives、system、cursors、wallpaper。壁纸默认 E，切换示例为 `-Mode Apply -Parts wallpaper -Paper C`。只适用单一静态桌面，不自动恢复幻灯片、聚焦或多屏分别设置。遇到这些环境请先跳过 wallpaper。cursors 使用 V8 全部 17 个角色。apps 按名称匹配当前用户桌面普通 .lnk，先用 Details 确认目标。公共桌面、重解析点、未识别的应用和特殊商店入口可能跳过。docs 和 archives 仅修改已识别 ProgID 的图标，不改默认打开方式。system 处理此电脑和回收站。
+默认包含 apps（个人和公共桌面）、pins（已有任务栏 .lnk）、docs、archives、system（此电脑和回收站）、special（个人根目录与库）、cursors（V8）、wallpaper（默认 E，另选如 -Paper C）。可用 -Parts 'apps,docs' 限定范围。多屏独立壁纸、幻灯片和聚焦应跳过 wallpaper，单一路径不能恢复这些模式。
 
-首次改动前记录原值，资料在 %LOCALAPPDATA%\LiquidGlassTheme。state.xml 和 previous 含本机路径，留在本机。还原只撤销此工具管理且未另改的值，保留资源和可能的空键。中途失败对同一模块 Restore，检查 skipped 和 errors，勿用他人备份。Verify 只复查已管理项，不代表实机视觉验收。原始文件被移除后不能凭路径恢复。
+公共快捷方式影响其他账户，图标位于当前用户目录。多人共用设备请加 -PersonalOnly；无权修改的公共入口应保留并报告。不要提升权限执行用户目录内的快捷方式。图标按目标和名称匹配，先核对 -Details；冲突时跳过该模块或单独处理。文件只改已识别 ProgID 的 DefaultIcon，不改 UserChoice。
 
-## 需要单独选择
+## 登录维护
 
-- folders 与 arrows 分开于用户模块。先 `./scripts/glass.ps1 -Parts 'folders,arrows'`。告知会影响整台电脑所有账户，隐藏箭头会降低区分快捷方式的能力。仅经同意后在管理员 64 位会话运行同样参数加 -Mode Apply，Verify 和 Restore 也要带对应 Parts。文件和还原记录在 %ProgramFiles%\LiquidGlassTheme。经 Explorer 的 Shell Icons 3、4、29 实现，兼容性依赖系统版本，不保证特殊目录。不要替换系统 DLL。
-- 任务栏先记下固定顺序。确认用户同意后，用目标应用的有效快捷方式选择玻璃 ICO，固定并重新启动验证。删除临时入口前先验证图标及目标跨重启保留；已有用户快捷方式不得删除。还原时重新固定原入口。
-- 在设置 → 个性化 → 颜色选择自定义强调色 #87D4FA，系统可能调整明度。锁屏界面选择图片，浏览到同一张壁纸。先记录原选择，需恢复时在设置中改回。两项与任务栏不受脚本 Restore 管理。
+对图标模块执行 Apply 时默认随部署注册。任务名 LiquidGlass-Icons-加当前用户 SID，使用 Windows 任务计划程序、当前交互式用户普通权限。登录后延迟 45 秒，单次运行，最长 2 分钟。无需联网、Codex 或原下载目录。脚本、ICO 副本和 last-repair.json 在 %LOCALAPPDATA%\LiquidGlassTheme 下。Status 查看注册信息及最近一次结果，不能以 Ready 推断运行成功。
+
+只处理已管理的应用入口、固定快捷方式、文件类型和系统图标。只修复原值、匹配的程序默认图标或 WPS 图标库等已知回退。目标或参数变化、改用其他程序、用户另选图标、权限不足时跳过或报告。全机 3、4、29 仅检测，machineReview 非空时由用户授权管理员修复。不会在后台反复改变壁纸或鼠标。
+
+- 不注册时在 Apply 加 `-NoLoginRepair`。它不删除已有任务。
+- 关闭用 `./scripts/login.ps1 -Action Remove`。后续 Apply 要继续带 -NoLoginRepair。重新启用用 `./scripts/login.ps1 -Action Install`。
+- 只管理本项目同一用户专属任务。旧版独立 WPS 维护任务不会自动删除，发现重复先告知用户。
+
+## 系统级设置与人工确认
+
+- folders、arrows 单独运行。经用户确认后，在管理员会话运行 `./scripts/glass.ps1 -Parts 'folders,arrows' -Mode Apply`，再用相同参数 Verify。影响所有账户，隐藏小箭头会降低快捷方式辨识度。使用 Shell Icons 3、4、29，资源和备份在 %ProgramFiles%\LiquidGlassTheme。系统更新可能改变效果。不替换系统 DLL。
+- 任务栏先记录固定顺序。若启动后回退，从有效入口复制临时桌面快捷方式，保留目标、应用身份和参数，图标指向持久 ICO。由用户确认取消旧固定、从临时入口启动并重新固定，复核关闭与启动状态后才清理自己创建的临时入口。绝不删用户原快捷方式，不直接编辑 Taskband。商店应用未提供可改入口时保留原项。手动重固定需手动还原。
+- 在设置 → 个性化 → 颜色选择冰蓝 #87D4FA。锁屏界面选择同一张静态图。记录原选择，恢复时在设置中改回。
+
+## 还原
+
+先关闭维护，再在普通会话执行 `./scripts/glass.ps1 -Mode Restore`。部分还原加原 -Parts。管理员范围另用 `./scripts/glass.ps1 -Mode Restore -Parts 'folders,arrows'`。只撤销仍匹配的设置，保留用户后来改动。最后一个已管理图标还原时自动移除此版维护任务。检查跳过项、重新打开的应用与真实图标。
+
+首次写入前保存原值。state.xml、previous 与快捷方式参数只留在本机，勿上传或交换。失败时按模块还原，不要先删资源。原应用卸载、手动重固定、锁屏与强调色需另处理。

@@ -5,6 +5,6 @@
 1. 只对用户常用且未收录的本地软件处理。在本机解析 .lnk 的 TargetPath 和 IconLocation，确认软件身份，优先使用独立 ICO 或透明 PNG，其次本地 EXE。不执行目标，不访问网络路径。商店应用没有常规目标时，用用户授权的本地图标源。
 2. 在 PowerShell 会话中执行 `./scripts/candidate.ps1 -InputPath @($file1,$file2)`，传绝对路径。输出到本机 LiquidGlassTheme 下的 candidates。每份包含原标、玻璃版、64 和 32 像素预览及 12 档 ICO。不会自动替换。
 3. 核对预览，Dense 只是提示。特别留意方形外壳、断线、实心黑块、缺少品牌特征。复杂图形先用矢量简化成透明底主体剪影，重新输入 PNG。仍不清晰时保留原图。不要把草稿当精品。
-4. 用户选定后，将 ICO 复制至 `%LOCALAPPDATA%\LiquidGlassTheme\approved\快捷方式原名.ico`，同名旧稿先另存。只用本地桌面实际文件的 BaseName。运行 apps 扫描并按授权应用，approved 优先。恢复前保留这个文件。公共桌面与商店入口按操作说明处理。
+4. 用户选定后，将 ICO 复制至 `%LOCALAPPDATA%\LiquidGlassTheme\approved\快捷方式原名.ico`，同名旧稿先另存。使用实际 .lnk 的 BaseName，桌面和固定项名字不同时分开匹配。核对同名不同目标再运行 apps,pins 扫描并按授权应用，approved 优先。恢复前保留这个文件。公共桌面与商店入口按操作说明处理。
 
 文档使用透明浮雕，平页不折角，淡化暗边和内阴影，保留高光。压缩包要在列表视图还能辨认拉链。指针只用 V8，检查热点和动态等待状态。
